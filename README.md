@@ -4,7 +4,13 @@
 
 Futbolda bitiricilik çoğunlukla Gol − xG farkıyla ölçülür. Bu proje, şut öncesi (npxG) ve şut sonrası (npxGOT) iki model kurarak aradaki farkın bitiriciliği daha güvenilir ölçüp ölçmediğini sınar.
 
-**Durum:** Veri hazırlığı, npxG ve npxGOT modelleri tamamlandı. Oyuncu ve kaleci analizleri sırada.
+**Durum:** Modeller ile oyuncu ve kaleci analizleri tamamlandı. Web arayüzü ve sonuç raporu sırada.
+
+## İlk bulgular
+
+- **Ana hipotez desteklenmedi.** Dört ligin 2015/16 sezonunda SGA'nın (npxGOT − npxG) Gol − npxG'den daha güvenilir olduğu gösterilemedi. Güvenilirlik farkı 0,05, %95 aralık −0,04 ile 0,15.
+- **Tek sezon bitiriciyi ayırt etmeye yetmiyor.** İki metrikte de oyuncunun bir yarı sezonu diğerini neredeyse hiç öngörmüyor.
+- **Çok büyük örneklemde fark görülebiliyor.** 2.583 şutu olan Messi, 100 şutta npxG'nin yaklaşık 3 gol üzerinde (keşifsel).
 
 ## Kurulum
 
@@ -19,6 +25,7 @@ uv run python -m xgot.npxg select     # yalnızca geliştirme maçlarında model
 uv run python -m xgot.npxg evaluate   # ayrılmış test maçları
 uv run python -m xgot.npxgot select   # aynı iki adım npxGOT için
 uv run python -m xgot.npxgot evaluate
+uv run python -m xgot.players         # oyuncu ve kaleci analizleri
 uv run pytest
 ```
 
@@ -34,6 +41,7 @@ uv run pytest
 - [Veri denetimi](rapor/veri-denetimi.md): kapsam ve kalite tabloları
 - [npxG sonuçları](rapor/npxg-sonuclari.md): test ölçümleri, kalibrasyon ve model karşılaştırması
 - [npxGOT sonuçları](rapor/npxgot-sonuclari.md): test ölçümleri, karar noktası ve SGA duyarlılığı
+- [Oyuncu ve kaleci analizleri](rapor/oyuncu-analizleri.md): güvenilirlik, ayrıştırma ve belirsizlikli sıralamalar
 
 ## Veri kaynağı ve lisans
 

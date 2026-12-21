@@ -48,12 +48,15 @@ def parse_match(events: list[dict], match: dict) -> tuple[list[dict], list[dict]
         s = e["shot"]
         opponent = sum(v for t, v in score.items() if t != team)
         end = s["end_location"]
+        keeper = next((f["player"] for f in s.get("freeze_frame", [])
+                       if not f["teammate"] and f["position"]["name"] == "Goalkeeper"), {})
         shots.append({
             "shot_id": e["id"], "match_id": match["match_id"],
             "competition": match["competition"], "season": match["season"], "gender": match["gender"],
             "period": e["period"], "minute": e["minute"], "second": e["second"],
             "team_id": team, "team": e["team"]["name"],
             "player_id": e["player"]["id"], "player": e["player"]["name"],
+            "keeper_id": keeper.get("id"), "keeper": keeper.get("name"),
             "position": _name(e.get("position")), "play_pattern": _name(e.get("play_pattern")),
             "x": e["location"][0], "y": e["location"][1],
             "end_x": end[0], "end_y": end[1], "end_z": end[2] if len(end) == 3 else None,
