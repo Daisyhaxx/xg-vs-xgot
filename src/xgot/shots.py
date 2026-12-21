@@ -10,7 +10,7 @@ import pandas as pd
 from . import geometry as geo
 from .config import ON_TARGET, PROCESSED, RAW
 from .download import read
-from .frames import frame_features
+from .frames import add_post_features, frame_features
 
 
 def _name(value):
@@ -130,6 +130,7 @@ def main() -> None:
     table = add_derived(pd.DataFrame(shots))
     frames = pd.DataFrame(frames)
     table = table.merge(frame_features(table, frames), left_on="shot_id", right_index=True, how="left")
+    table = add_post_features(table)
     table.to_parquet(PROCESSED / "shots.parquet", index=False)
     frames.to_parquet(PROCESSED / "freeze_frames.parquet", index=False)
     pd.DataFrame(matches).to_parquet(PROCESSED / "matches.parquet", index=False)

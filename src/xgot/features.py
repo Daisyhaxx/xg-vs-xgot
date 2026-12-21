@@ -12,7 +12,7 @@ FRAME = [
     "gk_to_goal_m", "gk_to_shooter_m", "gk_off_line_m", "gk_in_cone",
 ]
 PRE_SHOT = CORE + FRAME
-POST_SHOT = ["goal_y_m", "goal_z_m", "deflected"]
+POST_SHOT = ["goal_y_m", "goal_y_abs", "goal_y_side", "goal_z_m", "z_band", "gk_path_m", "deflected"]
 
 # Sonucu doğrudan veya dolaylı olarak ele veren sütunlar
 FORBIDDEN = {

@@ -4,7 +4,7 @@
 
 Futbolda bitiricilik çoğunlukla Gol − xG farkıyla ölçülür. Bu proje, şut öncesi (npxG) ve şut sonrası (npxGOT) iki model kurarak aradaki farkın bitiriciliği daha güvenilir ölçüp ölçmediğini sınar.
 
-**Durum:** Veri hazırlığı ve npxG modeli tamamlandı. npxGOT ve oyuncu analizleri sırada.
+**Durum:** Veri hazırlığı, npxG ve npxGOT modelleri tamamlandı. Oyuncu ve kaleci analizleri sırada.
 
 ## Kurulum
 
@@ -17,6 +17,8 @@ uv run python -m xgot.shots           # data/processed/*.parquet
 uv run python -m xgot.coverage        # rapor/veri-denetimi.md
 uv run python -m xgot.npxg select     # yalnızca geliştirme maçlarında model seçimi
 uv run python -m xgot.npxg evaluate   # ayrılmış test maçları
+uv run python -m xgot.npxgot select   # aynı iki adım npxGOT için
+uv run python -m xgot.npxgot evaluate
 uv run pytest
 ```
 
@@ -31,6 +33,7 @@ uv run pytest
 - [Ön rapor](<rapor/xG vs xGOT Proje Ön Raporu v2.pdf>): kapsam, yöntem ve takvim
 - [Veri denetimi](rapor/veri-denetimi.md): kapsam ve kalite tabloları
 - [npxG sonuçları](rapor/npxg-sonuclari.md): test ölçümleri, kalibrasyon ve model karşılaştırması
+- [npxGOT sonuçları](rapor/npxgot-sonuclari.md): test ölçümleri, karar noktası ve SGA duyarlılığı
 
 ## Veri kaynağı ve lisans
 

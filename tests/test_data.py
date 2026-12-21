@@ -8,6 +8,7 @@ from sklearn.metrics import roc_auc_score
 
 from xgot.config import COMMIT, PROCESSED, RAW
 from xgot.features import POST_SHOT, PRE_SHOT
+from xgot.frames import add_post_features
 
 pytestmark = [
     pytest.mark.data,
@@ -87,7 +88,8 @@ def oof_auc(df, **override):
     from lightgbm import LGBMClassifier
     from sklearn.model_selection import GroupKFold, cross_val_predict
 
-    x = df[PRE_SHOT + POST_SHOT].assign(**override)
+    # Türetilmiş sütunlar da gürültülü konumdan yeniden hesaplanır
+    x = add_post_features(df.assign(**override))[PRE_SHOT + POST_SHOT].copy()
     for c in x.columns:
         if not pd.api.types.is_numeric_dtype(x[c]):
             x[c] = x[c].astype("category")

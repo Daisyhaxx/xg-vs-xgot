@@ -20,6 +20,7 @@ def frame_features(shots: pd.DataFrame, frames: pd.DataFrame) -> pd.DataFrame:
     f = frames.merge(shots[["shot_id", "dx_m", "dy_m"]], on="shot_id")
     dx, dy = geo.dx_metres(f["x"]), geo.dy_metres(f["y"])
     sx, sy = f["dx_m"].to_numpy(float), f["dy_m"].to_numpy(float)
+    f["dx"], f["dy"] = dx, dy
     f["cone"] = in_cone(sx, sy, dx, dy)
     f["to_shooter"] = np.hypot(dx - sx, dy - sy)
     f["to_goal"] = np.hypot(dx, dy)
@@ -40,5 +41,23 @@ def frame_features(shots: pd.DataFrame, frames: pd.DataFrame) -> pd.DataFrame:
     out["gk_to_goal_m"] = keeper["to_goal"]
     out["gk_to_shooter_m"] = keeper["to_shooter"]
     out["gk_off_line_m"] = keeper["off_line"]
+    # npxG girdisi değildir; şut sonrası kaleci uzaklığı bundan türetilir
+    out["gk_dx_m"], out["gk_dy_m"] = keeper["dx"], keeper["dy"]
     out["gk_in_cone"] = keeper["cone"].astype(float)
     return out
+
+
+def add_post_features(df: pd.DataFrame) -> pd.DataFrame:
+    """goal_y_m ve goal_z_m'den türeyen npxGOT öznitelikleri.
+
+    Yalnızca yuvarlanmış goal_y_m kullanılır; ham bitiş koordinatı buraya girmemelidir.
+    """
+    y, sy = df["goal_y_m"], df["dy_m"]
+    # Topun, kalecinin bulunduğu derinlikteki yatay konumu
+    t = ((df["dx_m"] - df["gk_dx_m"]) / df["dx_m"].where(df["dx_m"] > 0)).clip(0, 1)
+    return df.assign(
+        goal_y_abs=y.abs(),
+        goal_y_side=y * np.sign(sy),  # pozitif: yakın direk tarafı
+        gk_path_m=(df["gk_dy_m"] - (sy + t * (y - sy))).abs(),
+        z_band=pd.cut(df["goal_z_m"], [-1, 0.6, 1.2, 1.8, 10], labels=False).astype(float),
+    )
