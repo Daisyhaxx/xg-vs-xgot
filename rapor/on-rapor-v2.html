@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>xG ve xGOT Projesi: Ön Rapor, Sürüm 2</title>
+<style>
+@page{size:A4;margin:17mm 16mm 18mm;@bottom-left{content:"xG ve xGOT Modellerinin Geliştirilmesi: Ön Rapor, Sürüm 2";font:8pt "Segoe UI";color:#64748b}@bottom-right{content:"Sayfa " counter(page) " / " counter(pages);font:8pt "Segoe UI";color:#64748b}}
+*{box-sizing:border-box}body{font:9.8pt/1.5 "Segoe UI",sans-serif;color:#1e293b;margin:0}
+h1{font-size:19pt;line-height:1.25;margin:2mm 0 3mm;padding-bottom:3mm;border-bottom:2pt solid #1e3a8a;color:#0f172a}
+h2{font-size:14pt;color:#1e3a8a;border-bottom:1pt solid #cbd5e1;padding-bottom:1mm;margin:7mm 0 3mm}
+h3{font-size:11pt;margin:4.5mm 0 1.5mm;color:#0f172a}h2,h3{break-after:avoid}
+p{margin:0 0 2.5mm}ul,ol{margin:0 0 3mm;padding-left:6mm}li{margin-bottom:1mm}
+table{width:100%;border-collapse:collapse;margin:2mm 0 4mm;font-size:8.8pt;line-height:1.4}
+th{background:#1e3a8a;color:#fff;text-align:left;font-weight:600}th,td{border:.6pt solid #cbd5e1;padding:1.5mm 2mm;vertical-align:top}
+tr{break-inside:avoid}thead{display:table-header-group}tbody tr:nth-child(even){background:#f8fafc}
+.n{text-align:right;white-space:nowrap}
+code{font:8.5pt Consolas,monospace;background:#f1f5f9;padding:0 1mm;border-radius:2px}
+.f{background:#f8fafc;border:.6pt solid #cbd5e1;padding:2.5mm;margin:2mm 0 3mm;text-align:center;font:11pt Cambria,serif;break-inside:avoid}
+.box{border:.6pt solid #bfdbfe;background:#eff6ff;padding:3mm 4mm;margin:3mm 0 4mm;break-inside:avoid}.box p:last-child,.box ul:last-child{margin-bottom:0}
+.meta{color:#475569;font-size:9pt}
+.flow{display:flex;gap:5mm;margin:3mm 0 1mm;break-inside:avoid}.flow div{flex:1;border:.8pt solid #2563eb;padding:2mm;font-size:8.4pt;line-height:1.35;position:relative;background:#fff}
+.flow div:not(:last-child):after{content:"→";position:absolute;right:-4.6mm;top:35%;color:#2563eb;font-size:12pt}.flow b{display:block;color:#1e3a8a}
+.cap{text-align:center;font-size:8.5pt;color:#475569;margin-bottom:4mm}
+.refs{font-size:8.8pt}.refs a{color:#1d4ed8}
+</style></head><body>
+<h1>Beklenen Gol (xG) ve İsabetli Beklenen Gol (xGOT) Modellerinin Geliştirilmesi ve Bitiricilik Performansının Analizi</h1>
+<p class="meta">Proje fizibilite ve sistem tasarım raporu · Sürüm 2 · 21 Aralık 2026 · İlk sürüme göre değişiklikler Ek A'dadır.</p>
+<p class="meta"><img src="img/statsbomb-logo.png" alt="StatsBomb" style="height:6mm;vertical-align:middle;margin-right:3mm">Veri kaynağı: StatsBomb Open Data</p>
+
+<h2>1. Proje özeti ve amaç</h2>
+<p>Bitiricilik çoğunlukla Gol − xG farkıyla ölçülür. Bu fark vuruş kalitesini, kaleci performansını ve şansı birbirine karıştırır. Projenin amacı, şut öncesi (npxG) ve şut sonrası (npxGOT) iki kalibre model geliştirmek ve aralarındaki farkın bitiriciliği Gol − npxG'den daha güvenilir ölçüp ölçmediğini sınamaktır.</p>
+<div class="box"><p><b>Ana hipotez.</b> Şut başına SGA (npxGOT − npxG), oyuncu düzeyinde Gol − npxG'den daha yüksek yarıya bölme güvenilirliğine sahiptir.</p>
+<p>Hipotezin desteklenmemesi de geçerli bir sonuçtur ve aynı açıklıkla raporlanacaktır.</p></div>
+<h3>Kapsam</h3>
+<ul><li><b>İçinde:</b> StatsBomb açık verisiyle npxG ve npxGOT modelleri, beş çekirdek araştırma sorusu ve sade bir web arayüzü.</li>
+<li><b>Zaman kalırsa:</b> Wyscout ile dış doğrulama, Understat karşılaştırması ve ikincil sorular.</li>
+<li><b>Dışında:</b> Canlı veri, ticari kullanım, piyasa değeri modeli, optimal nişan noktası ve hücum fırsat maliyeti.</li></ul>
+
+<h2>2. Fizibilite değerlendirmesi</h2>
+<table><thead><tr><th style="width:23%">Boyut</th><th style="width:15%">Değerlendirme</th><th>Gerekçe</th></tr></thead><tbody>
+<tr><td>Algoritma</td><td>Yüksek</td><td>Problem, tablo verisinde ikili olasılık tahminidir. Lojistik regresyon ve gradient boosting yeterlidir.</td></tr>
+<tr><td>npxG verisi</td><td>Yüksek</td><td>Örneklemdeki penaltı dışı şutların tamamında başlangıç konumu ve freeze-frame vardır.</td></tr>
+<tr><td>npxGOT verisi</td><td>Orta</td><td>Kurtarılan şutların bitiş noktası kale çizgisinde değildir. Düzeltme gerekir (Bölüm 3.2).</td></tr>
+<tr><td>Sezonlar arası analiz</td><td>Düşük</td><td>Erkek liglerinde art arda iki tam sezon yoktur. Yalnızca FA WSL keşifsel analize uygundur.</td></tr>
+<tr><td>Donanım</td><td>Yüksek</td><td>Yaklaşık 100.000 satırlık tablo verisi GPU gerektirmez.</td></tr>
+<tr><td>Maliyet</td><td>Yüksek</td><td>Araştırma kapsamında doğrudan veri ve altyapı gideri öngörülmemektedir. İş gücü bu hesaba dahil değildir.</td></tr>
+<tr><td>Lisans</td><td>Koşullu</td><td>StatsBomb verisi ve türetilen analizler ticari olarak kullanılamaz; ham veri yeniden dağıtılamaz.</td></tr>
+</tbody></table>
+
+<h2>3. Veri</h2>
+<h3>3.1. StatsBomb açık verisinin gerçek kapsamı</h3>
+<p>21 Aralık 2026'da depodaki tüm maç listeleri sayılmıştır. Toplam <b>3.961 maç</b> ve <b>101.227 şut</b> bulunmaktadır.</p>
+<table><thead><tr><th>Bölüm</th><th class="n">Maç</th><th>Projedeki anlamı</th></tr></thead><tbody>
+<tr><td>Premier League, La Liga, Serie A 2015/16</td><td class="n">380'er</td><td>Tam sezon; ana analiz verisi</td></tr>
+<tr><td>Ligue 1 2015/16</td><td class="n">377</td><td>Tama yakın; ana analiz verisi</td></tr>
+<tr><td>Bundesliga 2015/16 ve 2023/24</td><td class="n">34'er</td><td>Yalnızca Leverkusen maçları; lig sıralamasında kullanılamaz</td></tr>
+<tr><td>La Liga 2004/05–2020/21 (2015/16 hariç)</td><td class="n">7–38</td><td>Yalnızca Barcelona maçları; seçim yanlılığı taşır</td></tr>
+<tr><td>FA WSL 2018/19, 2019/20, 2020/21</td><td class="n">107, 87, 131</td><td>Art arda üç sezon; kalıcılık analizi için en uygun bölüm</td></tr>
+<tr><td>FA WSL 2023/24</td><td class="n">132</td><td>Ek kadın futbolu verisi; önceki sezonlarla ardışık değildir</td></tr>
+</tbody></table>
+<p>Beş büyük ligin 2015/16 sezonunda toplam 1.551 maç vardır. Oyuncu sıralamaları, tam kapsamlı dört ligdeki <b>1.517 maçla</b> sınırlandırılacaktır. Kadın ve erkek verisinin birlikte mi yoksa ayrı mı modelleneceği kalibrasyon karşılaştırmasıyla belirlenecektir.</p>
+
+<h3>3.2. Bitiş koordinatı ve hedef sızıntısı</h3>
+<p>2015/16 beş büyük lig verisinden rastgele 300 maç seçilmiş, 7.565 şut incelenmiştir. <code>shot.end_location</code> alanı her şutta kale çizgisini göstermemektedir:</p>
+<table><thead><tr><th>Sonuç (penaltı dışı)</th><th class="n">Şut</th><th class="n">Medyan bitiş x</th><th class="n">x ≥ 119,5 oranı</th><th>z değeri</th></tr></thead><tbody>
+<tr><td>Gol</td><td class="n">720</td><td class="n">120,0</td><td class="n">%100</td><td>Var</td></tr>
+<tr><td>Kurtarış</td><td class="n">1.769</td><td class="n">117,6</td><td class="n">%2,6</td><td>Var</td></tr>
+<tr><td>Blok</td><td class="n">1.979</td><td class="n">105,7</td><td class="n">%0,4</td><td>Yok</td></tr>
+</tbody></table>
+<p>Kurtarışta kayıtlı nokta, topun durdurulduğu yerdir. Bu nedenle bitiş x değeri golü neredeyse tek başına ele verir. Maç bazlı 5 katlı çapraz doğrulamayla yapılan ön deney (2.504 isabetli şut, LightGBM) etkiyi göstermektedir. Bu deneyde şut bağlamı <code>statsbomb_xg</code>, mesafe ve şut konumudur; nihai modelde <code>statsbomb_xg</code> yerine projenin kendi npxG tahmini kullanılacaktır:</p>
+<table><thead><tr><th>Girdi</th><th class="n">AUC</th><th class="n">Brier</th><th class="n">Log-loss</th></tr></thead><tbody>
+<tr><td>Yalnızca <code>statsbomb_xg</code></td><td class="n">0,747</td><td class="n">0,1700</td><td class="n">0,5134</td></tr>
+<tr><td>Ham (y, z) ve şut bağlamı</td><td class="n">0,900</td><td class="n">0,1131</td><td class="n">0,3580</td></tr>
+<tr><td>Ham (x, y, z) ve şut bağlamı (<b>sızıntılı</b>)</td><td class="n">1,000</td><td class="n">0,0024</td><td class="n">0,0136</td></tr>
+<tr><td>Kale çizgisine uzatılmış ve yuvarlanmış y, ham z ve şut bağlamı</td><td class="n">0,856</td><td class="n">0,1339</td><td class="n">0,4140</td></tr>
+</tbody></table>
+<p><b>Alınacak önlem.</b> Bitiş x'i ve ondan türeyen değişkenler modele verilmeyecektir. Yatay konum, şut noktasından (x<sub>0</sub>, y<sub>0</sub>) kayıtlı bitiş noktasına (x<sub>e</sub>, y<sub>e</sub>) çizilen doğruyla kale çizgisine taşınacaktır:</p>
+<div class="f">y* = y<sub>0</sub> + (y<sub>e</sub> − y<sub>0</sub>) · (120 − x<sub>0</sub>) / (x<sub>e</sub> − x<sub>0</sub>)</div>
+<p><b>İkinci sızıntı: kayıt hassasiyeti.</b> Goller 0,1 birimlik ızgarada kalırken uzatılan kurtarışlar ızgara dışı ondalıklar alır. Tüm verideki 34.255 isabetli şutta bu fark AUC değerini 0,88'den 0,92'ye şişirmiştir. Bu nedenle y* direklere kırpılacak ve 0,25 m adımla yuvarlanacaktır.</p>
+<p>Bu yaklaşım falsoyu ve kaleciden önceki sekmeyi yok sayar. Topun uçuş eğrisi bilinmediği için z aynı güvenle taşınamaz. Ham z, kaba yükseklik bölgeleri ve z'siz model karşılaştırılacak, sonuçların bu seçime duyarlılığı raporlanacaktır. Paydası sıfıra yakın şutlar için açık bir kural yazılacaktır.</p>
+
+<h3>3.3. Kaynakların rolü ve kullanım koşulları</h3>
+<table><thead><tr><th style="width:21%">Kaynak</th><th style="width:37%">Rol</th><th>Sınır ve koşul</th></tr></thead><tbody>
+<tr><td>StatsBomb Open Data</td><td>Birincil eğitim ve analiz verisi</td><td>Araştırma amaçlıdır. Ham veri paylaşılamaz, veri ve türetilen analiz ticari olarak kullanılamaz. Yayında StatsBomb logosu zorunludur.</td></tr>
+<tr><td>Wyscout açık veri seti</td><td>İsteğe bağlı npxG dış doğrulaması ve ayrı bir bölgesel xGOT modeli</td><td>CC BY 4.0. Kale ağzı sürekli (y, z) değil, bölge etiketidir; sürekli modele doğrudan girdi olamaz.</td></tr>
+<tr><td>Understat</td><td>İsteğe bağlı güncel npxG karşılaştırması</td><td>Kale ağzı koordinatı yoktur. Web erişimi veri lisansı anlamına gelmez; kullanım koşulları önce incelenecektir.</td></tr>
+<tr><td>Açık oyuncu verisi</td><td>İsteğe bağlı baskın ayak ve yaş bilgisi</td><td>Seçilecek arşivin lisansı ve eşleşme oranı kontrol edilecektir.</td></tr>
+</tbody></table>
+<p>Ticari API'ler kapsam dışıdır. FBref'in gelişmiş istatistikleri 20 Ocak 2026'da kaldırılmıştır. Stats Perform sözleşme ihlali iddiasıyla erişimi kestiğini açıklamış, Sports Reference bu iddiayı reddetmiştir.</p>
+
+<h2>4. Matematiksel çerçeve</h2>
+<h3>4.1. Ayrıştırma</h3>
+<div class="f">Gol − npxG = (npxGOT − npxG) + (Gol − npxGOT)</div>
+<ul><li><b>npxG</b> = P(Gol | X<sub>pre</sub>). Tüm penaltı dışı şutlarda hesaplanır.</li>
+<li><b>npxGOT</b> = P(Gol | X<sub>pre</sub>, X<sub>post</sub>, isabet). İsabetsiz şutlarda 0'dır.</li>
+<li><b>SGA</b> = npxGOT − npxG. Şutun yerleştirilmesiyle eklenen değeri ölçer.</li>
+<li><b>Gol − npxGOT</b> kaleciyi, şansı ve model hatasını birlikte içerir. Tek başına kaleci etkisi olarak yorumlanmayacaktır.</li></ul>
+<p>Eşitlik cebirsel bir özdeşliktir; iki terimin bağımsız olduğunu göstermez. Ön örneklemde şut düzeyindeki korelasyon −0,01 bulunmuştur. Oyuncu düzeyindeki ilişki ayrıca sınanacaktır.</p>
+<h3>4.2. Şut sınıfları</h3>
+<table><thead><tr><th>StatsBomb sonucu</th><th>npxGOT kuralı</th></tr></thead><tbody>
+<tr><td><code>Goal</code>, <code>Saved</code></td><td>İsabetli; model tahmini kullanılır</td></tr>
+<tr><td><code>Saved to Post</code></td><td>İsabetli sayılır; hariç tutularak duyarlılık kontrolü yapılır (örneklemde 15 şut)</td></tr>
+<tr><td><code>Off T</code>, <code>Wayward</code>, <code>Post</code>, <code>Blocked</code>, <code>Saved Off Target</code></td><td>npxGOT = 0</td></tr>
+</tbody></table>
+<h3>4.3. Öznitelikler</h3>
+<table><thead><tr><th style="width:23%">Grup</th><th>Değişkenler</th></tr></thead><tbody>
+<tr><td>Şut öncesi geometri</td><td>Kale merkezine mesafe d ve görünür kale açısı θ</td></tr>
+<tr><td>Şut öncesi bağlam</td><td>Vücut bölgesi, oyun fazı, asist türü, ilk dokunuş ve şut öncesi skor</td></tr>
+<tr><td>Freeze-frame</td><td>Şut üçgenindeki rakip sayısı, en yakın savunmacı ve kaleci konumu</td></tr>
+<tr><td>Şut sonrası</td><td>y*, seçilen z gösterimi, direklere uzaklık ve kalecinin y* noktasına yatay uzaklığı</td></tr>
+<tr><td>Yasaklı</td><td>Bitiş x'i, şut süresi, sonuç etiketi, <code>statsbomb_xg</code> ve sonuçtan türeyen her alan</td></tr>
+</tbody></table>
+<p>Kale açısı, payda negatif olduğunda da doğru sonuç veren <code>arctan2</code> ile hesaplanacaktır:</p>
+<div class="f">θ = arctan2( w·Δx , Δx² + Δy² − (w/2)² ),&nbsp;&nbsp; w = 7,32 m</div>
+<p>Örneklemde şutların %0,7'sinde payda negatiftir ve bu şutların %62'si goldür. Sekme bilgisi (<code>deflected</code>) npxG'ye girmeyecek, npxGOT'ta ise ayrıca sınanacaktır; çünkü sekme kaynaklı değer şutörün becerisi değildir.</p>
+<p>Koordinat dönüşümünde kale genişliği birim testle korunacaktır. 80 birimlik eni doğrudan 68 m'ye ölçeklemek, 8 birimlik kaleyi 7,32 m yerine 6,80 m yapar.</p>
+
+<h2>5. Modelleme ve doğrulama</h2>
+<div class="flow"><div><b>1. Veri denetimi</b>Şema, sınıf ve koordinat testleri</div><div><b>2. npxG</b>Lojistik temel model, LightGBM</div><div><b>3. Kat dışı npxG</b>Maç bazlı katlar</div><div><b>4. npxGOT</b>Yalnızca isabetli şutlar</div><div><b>5. Analiz</b>Kat dışı SGA, hiyerarşik model</div></div>
+<p class="cap">Şekil 1: Modelleme akışı</p>
+<ul><li><b>Bölme:</b> Aynı maçın şutları tek katta kalır. Son test maçları model seçiminden önce ayrılır. Ayrıca bir lig dışarıda bırakılarak genelleme ölçülür.</li>
+<li><b>Kat dışı tahmin:</b> npxGOT'a girdi olan npxG ve tüm oyuncu metrikleri, ilgili şutu görmemiş modellerden gelir.</li>
+<li><b>Kalibrasyon:</b> Ham model, Platt ve isotonic yöntemleri eğitim katlarının içinde karşılaştırılır. Test verisi kalibrasyonda kullanılmaz.</li>
+<li><b>Model-Core ve Model-360:</b> Aynı şutlar ve katlar üzerinde eğitilir; fark freeze-frame katkısını verir. Buradaki 360, StatsBomb'un ayrı 360 ürününü ifade etmez.</li>
+<li><b>Oyuncu yanlılığı:</b> Barcelona ağırlıklı sezonların eğitime etkisi, bu maçlar dahil edilerek ve çıkarılarak ölçülür.</li></ul>
+<h3>Başarı ölçütleri</h3>
+<p>Aşağıdaki eşikler proje önerisidir ve modelleme başlamadan kesinleştirilecektir.</p>
+<table><thead><tr><th style="width:26%">Ölçüt</th><th>Hedef</th></tr></thead><tbody>
+<tr><td>npxG doğruluğu</td><td>Log-loss lojistik temel modelden düşük; Brier <code>statsbomb_xg</code> değerinden en çok %5 kötü</td></tr>
+<tr><td>npxGOT doğruluğu</td><td>Aynı isabetli şutlarda, yalnızca npxG kullanan modelden daha düşük Brier ve log-loss</td></tr>
+<tr><td>Kalibrasyon</td><td>Kalibrasyon eğimi 0,90–1,10; toplam tahmin ile toplam gol farkı en çok %5</td></tr>
+<tr><td>Sızıntı alarmı</td><td>npxGOT AUC değeri 0,95'i aşarsa analiz durur ve öznitelikler incelenir</td></tr>
+<tr><td>Belirsizlik</td><td>Tüm model farkları maç bazlı bootstrap %95 güven aralığıyla verilir</td></tr>
+</tbody></table>
+
+<h2>6. Araştırma soruları</h2>
+<h3>6.1. Çekirdek sorular</h3>
+<table><thead><tr><th style="width:6%">No</th><th style="width:44%">Soru</th><th>Yöntem</th></tr></thead><tbody>
+<tr><td>S1</td><td>SGA, Gol − npxG'den daha güvenilir mi ve r ≥ 0,50 için kaç şut gerekir? <b>(birincil)</b></td><td>Tekrarlı yarıya bölme ve oyuncu bazlı bootstrap</td></tr>
+<tr><td>S2</td><td>Beklenti üstü golün ne kadarı şutöre, ne kadarı kaleciye bağlanabilir?</td><td>Şutör ve kaleci rastgele etkili hiyerarşik model</td></tr>
+<tr><td>S3</td><td>2015/16 sezonunda en verimli bitiriciler kimlerdir?</td><td>Empirical Bayes; sıralama güven aralığıyla verilir</td></tr>
+<tr><td>S4</td><td>Freeze-frame verisi tahmini ne kadar iyileştirir?</td><td>Model-Core ve Model-360 karşılaştırması</td></tr>
+<tr><td>S5</td><td>En çok gol önleyen kaleciler kimlerdir?</td><td>∑npxGOT − yenilen gol, kendi kalesine goller hariç, daraltılmış tahmin</td></tr>
+</tbody></table>
+<h3>6.2. İkincil ve ertelenen sorular</h3>
+<table><thead><tr><th style="width:21%">Durum</th><th>Sorular</th></tr></thead><tbody>
+<tr><td>Zaman kalırsa</td><td>Asist türü ve ilk dokunuş; savunma baskısı; son 15 dakika; risk ve ödül dengesi; zayıf ayak; oyuncu arketipleri</td></tr>
+<tr><td>Keşifsel</td><td>FA WSL'de sezonlar arası kalıcılık ve ortalamaya dönüş</td></tr>
+<tr><td>Ertelendi</td><td>Yaşlanma eğrisi: çok sezonlu tam veri yok. Piyasa değeri: ek veri ve ayrı model gerekir. Optimal nişan: nişan alınan nokta gözlenmiyor. Fırsat maliyeti: hücum değeri modeli gerekir.</td></tr>
+</tbody></table>
+<p>S1 tek birincil sorudur. İkincil hipotez testlerine Benjamini–Hochberg düzeltmesi uygulanacaktır.</p>
+<h3>6.3. Örneklem için ön hesap</h3>
+<p>Yarıya bölmede r = 0,50 düzeyi için her yarıda gereken şut sayısı yaklaşık N = σ² / τ²'dir. σ şut başına gürültüyü, τ oyuncular arasındaki gerçek beceri farkını gösterir. Ön örneklemde σ, SGA için 0,165 ve Gol − xG için 0,267'dir.</p>
+<table><thead><tr><th>Varsayılan τ (gol/şut)</th><th class="n">SGA</th><th class="n">Gol − xG</th></tr></thead><tbody>
+<tr><td>0,01</td><td class="n">~270 şut</td><td class="n">~710 şut</td></tr><tr><td>0,02</td><td class="n">~70 şut</td><td class="n">~180 şut</td></tr><tr><td>0,03</td><td class="n">~30 şut</td><td class="n">~80 şut</td></tr></tbody></table>
+<p>Bu tablo iki metrikte aynı τ değerini varsayar ve henüz bir bulgu değildir. τ gerçek veriden tahmin edilecektir. Düşük gürültü, SGA'nın kalıcı beceri ölçtüğünü tek başına kanıtlamaz.</p>
+
+<h2>7. Sistem mimarisi ve maliyet</h2>
+<table><thead><tr><th style="width:23%">Katman</th><th>Çözüm</th></tr></thead><tbody>
+<tr><td>Toplama</td><td>StatsBomb JSON dosyaları; kullanılan depo sürümünün commit kimliği kaydedilir</td></tr>
+<tr><td>Depolama</td><td>Yerel DuckDB ve Parquet; ham ve işlenmiş şut verisi Git deposuna eklenmez</td></tr>
+<tr><td>Modelleme</td><td>scikit-learn, LightGBM, MLflow; sabit tohum değerleri ve kilitli paket sürümleri</td></tr>
+<tr><td>Test</td><td>Şema, koordinat, yasaklı sütun ve kat ayrımı testleri</td></tr>
+<tr><td>Sunum</td><td>Streamlit ve mplsoccer; toplulaştırılmış sonuçlar ve görseller, ham veri indirme seçeneği yok</td></tr>
+</tbody></table>
+<p>Çekirdek kapsam tek kaynak kullandığı için oyuncu eşleştirme gerekmez. Diğer kaynaklar eklenirse ad benzerliği, doğum tarihi ve kulüp birlikte kullanılacak; eşleşmeler örneklemle elle denetlenecektir.</p>
+<p>Öngörülen doğrudan maliyet 0 USD'dir. Ticari bir ürüne geçiş yalnızca abonelik eklemekle mümkün değildir: StatsBomb açık verisinden türetilen analizler ticari olarak kullanılamadığından, lisanslı veriyle yeniden eğitim ve hukuki değerlendirme gerekir.</p>
+
+<h2>8. Riskler ve olası durumlar</h2>
+<table><thead><tr><th style="width:25%">Risk veya durum</th><th style="width:12%">Olasılık</th><th style="width:10%">Etki</th><th>Önlem veya karar</th></tr></thead><tbody>
+<tr><td>Bitiş koordinatından sızıntı</td><td>Yüksek</td><td>Yüksek</td><td>Yasaklı sütun ve hassasiyet testleri, y* dönüşümü, z duyarlılık analizi, AUC alarmı</td></tr>
+<tr><td>SGA'nın güvenilir çıkmaması</td><td>Orta</td><td>Orta</td><td>Olumsuz sonuç geçerli sayılır ve raporlanır</td></tr>
+<tr><td>Küçük örneklem</td><td>Yüksek</td><td>Yüksek</td><td>Daraltma, güven aralığı ve en az şut eşiği; kesin sıra iddiasından kaçınma</td></tr>
+<tr><td>Barcelona ve Messi yanlılığı</td><td>Orta</td><td>Orta</td><td>Dahil ve hariç eğitim karşılaştırması</td></tr>
+<tr><td>Eski sezon verisi</td><td>Kesin</td><td>Orta</td><td>Bulgular 2015/16 ile sınırlanır; güncel oyuncu iddiası yapılmaz</td></tr>
+<tr><td>Freeze-frame'in az katkı vermesi</td><td>Orta</td><td>Düşük</td><td>Daha basit Model-Core tercih edilir</td></tr>
+<tr><td>Takvim gecikmesi</td><td>Orta</td><td>Orta</td><td>Önce isteğe bağlı kaynaklar ve ikincil sorular çıkarılır</td></tr>
+<tr><td>Lisans ihlali</td><td>Düşük</td><td>Yüksek</td><td>Ham veri yayımlanmaz, logo ve kaynak eklenir, kullanım ticari olmaz</td></tr>
+</tbody></table>
+<p class="meta">Olasılık ve etki düzeyleri niteliksel proje değerlendirmesidir.</p>
+
+<h2>9. Takvim</h2>
+<table><thead><tr><th style="width:12%">Hafta</th><th style="width:40%">İş</th><th>Tamamlanma ölçütü</th></tr></thead><tbody>
+<tr><td>1</td><td>Veri çekme, kalite denetimi, sızıntı testleri</td><td>Tüm veri testleri geçer; kapsam tablosu yeniden üretilir</td></tr>
+<tr><td>2–3</td><td>npxG temel modeli, LightGBM, kalibrasyon</td><td>npxG ölçütleri raporlanır</td></tr>
+<tr><td>4–5</td><td>y* dönüşümü, z karşılaştırması, npxGOT</td><td>npxGOT ölçütleri karşılanır, sızıntı alarmı yoktur</td></tr>
+<tr><td>6–7</td><td>Kat dışı SGA ve S1–S5 analizleri</td><td>Her soru için etki büyüklüğü ve güven aralığı hazırdır</td></tr>
+<tr><td>8</td><td>Sade arayüz ve sonuç raporu taslağı</td><td>Şut haritası ve oyuncu karnesi çalışır</td></tr>
+<tr><td>9–10</td><td>Tampon, son kontroller; zaman kalırsa Wyscout</td><td>Sonuçlar temiz kurulumda yeniden üretilir</td></tr>
+</tbody></table>
+<div class="box"><p><b>Karar noktası (5. hafta sonu).</b> npxGOT, yalnızca npxG kullanan modeli geçemezse veya z seçimi sonuçları belirgin biçimde değiştirirse proje npxG modeli ve koordinat kalitesi incelemesine daraltılır.</p>
+<p><b>Teslim tarihi 8 hafta ile sabitse</b> isteğe bağlı kaynaklar ve ikincil sorular çıkarılır, arayüz statik görsellerle sınırlandırılır.</p></div>
+
+<h2>10. İlgili çalışmalar ve kaynaklar</h2>
+<p>American Soccer Analysis, daraltılmış gol/xG oranında sezonlar arasında sıfıra yakın korelasyon bildirmiştir. Davis ve Robberechts, sınırlı şut sayısının, yüksek varyansın ve modeldeki oyuncu yanlılığının bitiricilik ölçümünü bozduğunu tartışır. Bu bulgular S1'in ve temkinli yorumun temelidir.</p>
+<ol class="refs"><li>Davis, J., Robberechts, P. (2024). <i>Biases in Expected Goals Models Confound Finishing Ability</i>. <a href="https://arxiv.org/abs/2401.09940">arxiv.org/abs/2401.09940</a></li>
+<li>American Soccer Analysis (2023). <i>The Replication Project: Measuring Shooting Overperformance</i>. <a href="https://www.americansocceranalysis.com/home/2023/8/28/the-replication-project-measuring-shooting-overperformance">americansocceranalysis.com</a></li>
+<li>StatsBomb. <i>Quantifying Finishing Skill</i>. <a href="https://blogarchive.statsbomb.com/articles/soccer/quantifying-finishing-skill/">blogarchive.statsbomb.com</a></li>
+<li>StatsBomb. <i>Open Data</i> ve <i>Public Data User Agreement</i> (8 Eylül 2023 sürümü). <a href="https://github.com/statsbomb/open-data">github.com/statsbomb/open-data</a></li>
+<li>Pappalardo, L. vd. (2019). <i>A public data set of spatio-temporal match events in soccer competitions</i>. Scientific Data. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6817871">PMC6817871</a></li>
+<li>Awful Announcing (2026). FBref gelişmiş verilerinin kaldırılması. <a href="https://awfulannouncing.com/soccer/sports-reference-pulls-advanced-data-agreement-violation-dispute.html">awfulannouncing.com</a></li></ol>
+
+<h2>Ek A. İlk sürüme göre başlıca değişiklikler</h2>
+<table><thead><tr><th style="width:21%">Konu</th><th style="width:36%">İlk sürüm</th><th>Sürüm 2</th></tr></thead><tbody>
+<tr><td>Bitiş koordinatı</td><td>Her şutta <code>[120, y, z]</code></td><td>Kurtarış ve bloklarda farklı; dönüşüm ve sızıntı testi eklendi</td></tr>
+<tr><td>2015/16 kapsamı</td><td>5 ligin tüm maçları, 1.826 maç</td><td>1.551 maç; Bundesliga'da yalnızca 34</td></tr>
+<tr><td>La Liga arşivi</td><td>Çok sezonluk lig arşivi</td><td>2015/16 dışındaki 2004/05–2020/21 sezonlarında yalnızca Barcelona maçları</td></tr>
+<tr><td>Ayrıştırma</td><td>İki bağımsız bileşen</td><td>Özdeşlik; bağımsızlık sınanacak</td></tr>
+<tr><td>Kale açısı</td><td><code>arctan</code></td><td><code>arctan2</code></td></tr>
+<tr><td>Araştırma soruları</td><td>18 eşit öncelikli soru</td><td>5 çekirdek soru; diğerleri ikincil, keşifsel veya ertelenmiş</td></tr>
+<tr><td>Doğrulama</td><td>Sayısal hedef yok</td><td>Başarı eşikleri, kat dışı tahmin ve sızıntı alarmı</td></tr>
+<tr><td>Lisans</td><td>Akademik kullanıma açık</td><td>Yeniden dağıtım ve ticari kullanım yasakları, logo zorunluluğu</td></tr>
+<tr><td>Ticari geçiş</td><td>Aylık 55–100 EUR yeterli</td><td>Lisanslı veri ve yeniden eğitim gerekir</td></tr>
+<tr><td>Takvim</td><td>8 hafta, tampon yok</td><td>8 hafta çekirdek iş ve 2 hafta tampon</td></tr>
+</tbody></table>
+</body></html>

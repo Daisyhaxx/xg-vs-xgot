@@ -1,0 +1,5 @@
+# StatsBomb lisansı ham verinin yeniden dağıtılmasını yasaklar
+data/
+.venv/
+__pycache__/
+.pytest_cache/
