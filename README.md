@@ -1,5 +1,7 @@
 # xg-vs-xgot
 
+**Türkçe** | [English](README.en.md)
+
 *Is finishing a skill or luck? Calibrated xG and xGOT models built on StatsBomb open data.*
 
 Futbolda bitiricilik çoğunlukla Gol − xG farkıyla ölçülür. Bu fark vuruş kalitesini, kaleciyi ve şansı birbirine karıştırır. Bu proje, şutun kaleye gittiği yeri de hesaba katan bir modelin bitiriciliği daha güvenilir ölçüp ölçmediğini sınar.
