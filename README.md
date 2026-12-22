@@ -2,7 +2,7 @@
 
 **Türkçe** | [English](README.en.md)
 
-*Is finishing a skill or luck? Calibrated xG and xGOT models built on StatsBomb open data.*
+*Bitiricilik beceri mi, şans mı? StatsBomb açık verisiyle kalibre edilmiş xG ve xGOT modelleri.*
 
 Futbolda bitiricilik çoğunlukla Gol − xG farkıyla ölçülür. Bu fark vuruş kalitesini, kaleciyi ve şansı birbirine karıştırır. Bu proje, şutun kaleye gittiği yeri de hesaba katan bir modelin bitiriciliği daha güvenilir ölçüp ölçmediğini sınar.
 
@@ -15,7 +15,7 @@ Veri kaynağı: [StatsBomb Open Data](https://github.com/statsbomb/open-data)
 **Ana hipotez desteklenmedi.** Şut yerleştirmesini ölçen SGA'nın, bitiriciliği Gol − npxG'den daha güvenilir ölçtüğü gösterilemedi. Güvenilirlik farkı 0,05, %95 aralık −0,04 ile 0,15.
 
 - Bir sezonluk şut sayısı, iki metrikte de iyi bitiriciyi şanslı olandan ayırmaya yetmiyor.
-- Bitiricilik yok denemez: 2.583 şutu olan Messi'de fark açıkça görülüyor (keşifsel).
+- Çok şutta fark seçilebiliyor: 2.583 şutu olan Messi'nin SGA'sı 100 şutta 2,9 gol. Bu gözlem baştan planlanmadığı için kanıt değil, ipucu sayılır.
 - npxG ve npxGOT modelleri, önceden belirlenen başarı ölçütlerinin tamamını ayrılmış test maçlarında karşıladı.
 
 | Terim | Anlamı |
@@ -44,6 +44,8 @@ Veri kaynağı: [StatsBomb Open Data](https://github.com/statsbomb/open-data)
 | Yalnızca npxG | 0,4989 | 0,1644 | 0,774 | 1,010 |
 | **npxGOT** | **0,3420** | **0,1079** | **0,908** | **0,999** |
 
+Log-loss ve Brier tahmin hatasını ölçer, düşük olması iyidir. AUC, golleri gol olmayan şutlardan ayırma gücüdür; 1'e yaklaştıkça iyileşir.
+
 Referansla karşılaştırma temkinli okunmalı: projenin modeli aynı veri kümesinin maçlarıyla eğitildi ve bu ona avantaj sağlar.
 
 ![Tahmin edilen ve gerçekleşen gol oranları](rapor/img/kalibrasyon.svg)
@@ -65,7 +67,7 @@ Her oyuncunun maçları 200 kez rastgele ikiye bölündü ve iki yarı karşıla
 
 ![Yarıya bölme güvenilirliği](rapor/img/guvenilirlik.svg)
 
-Güvenilirliğin 0,50'ye ulaşması için SGA'da yaklaşık 1.900 şut gerektiği kestirildi. Alt sınır 265 şut, üst sınır belirlenemedi. Karşılaştırma için: dört ligde en az 100 şutu olan yalnızca 23 oyuncu var.
+Güvenilirliğin 0,50'ye ulaşması için SGA'da yaklaşık 1.900 şut gerektiği kestirildi. %95 aralığın alt ucu 265 şut, üst ucu belirlenemedi. Karşılaştırma için: dört ligde en az 100 şutu olan yalnızca 23 oyuncu var.
 
 ![Şut sayısına göre oyuncu SGA'ları](rapor/img/huni.svg)
 
@@ -73,7 +75,7 @@ Bant, beceri farkı hiç olmasa şansın üreteceği yaklaşık %95 aralığıd�
 
 ### S2. Fazla goller şutörden mi, kaleciden mi? Ayırt edilemedi.
 
-Beklentinin üstünde gol atan 103 oyuncunun toplam fazlası 206 gol. Bunun 99'u SGA'dan, 107'si Gol − npxGOT'tan geliyor. İkinci kısım kaleciyi, şansı ve model hatasını birlikte içerir. Hiyerarşik modelde ne şutör ne kaleci etkisi sıfırdan ayrıştı.
+Beklentinin üstünde gol atan 103 oyuncunun toplam fazlası 206 gol. Bunun 99'u SGA'dan, 107'si Gol − npxGOT'tan geliyor. İkinci kısım kaleciyi, şansı ve model hatasını birlikte içerir. Şutör ve kaleci etkisini birlikte kestiren hiyerarşik modelde ikisi de sıfırdan ayrışmadı.
 
 ### S3. En verimli bitiriciler kimler? Kesin sıralama yapılamaz.
 
@@ -105,17 +107,15 @@ Rastgele bir kalecinin ilk 10'da olma olasılığı %11. Yarıya bölme güvenil
 
 ## Öngördüklerimiz ve gerçekleşenler
 
-Modellemeye başlamadan önce bir [proje öncesi öngörü raporu](<rapor/xG vs xGOT Proje Ön Raporu v2.pdf>) hazırladık. [Sonuç raporu](<rapor/xG vs xGOT Proje Sonuç Raporu.pdf>) ortaya çıkanı bu öngörülerle karşılaştırır. Ön rapora proje sırasında tek bir bulgu eklendi: kayıt hassasiyeti sızıntısı ve buna bağlı AUC değerleri. Bu yüzden ikinci sızıntı, öngörü değil sonradan bulunan bir sorun sayılmalıdır.
+Modellemeye başlamadan önce bir [proje öncesi öngörü raporu](<rapor/xG vs xGOT Proje Ön Raporu v2.pdf>) hazırladık. [Sonuç raporu](<rapor/xG vs xGOT Proje Sonuç Raporu.pdf>) ortaya çıkanı bu öngörülerle karşılaştırır. Kayıt hassasiyeti sızıntısını proje sırasında bulduk ve ön rapora sonradan ekledik.
 
 **Öngörüldüğü gibi çıkanlar**
 
 | Konu | Öngörü | Gerçekleşen |
 | --- | --- | --- |
-| Model başarısı | npxG ve npxGOT için sayısal eşikler | Eşiklerin tamamı karşılandı |
+| Model başarısı | Modeller baştan konan sayısal eşikleri karşılayacak | Tamamı karşılandı |
 | Veri sızıntısı | Olasılığı ve etkisi yüksek risk | Doğrulandı ve önlendi; proje sırasında ikinci bir sızıntı bulundu |
 | Küçük örneklem | Yüksek risk; kesin sıralamadan kaçınılmalı | Doğrulandı; sıralamalar olasılıkla veriliyor |
-| SGA'nın güvenilir çıkmaması | Orta olasılıklı senaryo; geçerli sonuç sayılacak | Gerçekleşti ve bu şekilde raporlandı |
-| Barcelona ve Messi yanlılığı | Dahil ve hariç eğitimle ölçülecek | Ölçüldü; genel etkisi küçük |
 
 **Öngörüden farklı çıkanlar**
 
@@ -128,12 +128,12 @@ Modellemeye başlamadan önce bir [proje öncesi öngörü raporu](<rapor/xG vs 
 | Kalibrasyon yöntemi | Platt veya isotonic gerekebilir | Gerekmedi; ham tahminler kalibre |
 | Kadın ve erkek verisi | Birlikte mi ayrı mı, belirsiz | Birlikte eğitim iki grupta da daha iyi |
 
-**Plandan sapmalar:** Wyscout ve Understat karşılaştırmaları, ikincil sorular ve `Saved to Post` duyarlılık kontrolü yapılmadı. Web arayüzü henüz tamamlanmadı.
+**Plandan sapmalar:** Wyscout ve Understat karşılaştırmaları yapılmadı. Asist türü, savunma baskısı ve zayıf ayak gibi ikincil sorulara bakılmadı. Kalecinin direğe çeldiği şutları (`Saved to Post`) dışarıda bırakan kontrol de yapılmadı. Web arayüzü henüz tamamlanmadı.
 
 ## Veri sızıntısına karşı önlemler
 
 - **Bitiş noktası:** StatsBomb, kurtarılan şutta kale çizgisini değil topun durdurulduğu yeri kaydeder. Bu x değeri golü neredeyse tek başına ele verdiği için modele giremez; yatay konum kale çizgisine uzatılır.
-- **Kayıt hassasiyeti:** Uzatılan kurtarışlar ara ondalıklar alırken goller 0,1 birimlik adımlarda kalır. Konum 0,25 m adımla yuvarlanınca AUC 0,918'den 0,879'a indi; aradaki fark sızıntıydı.
+- **Kayıt hassasiyeti:** Uzatılan kurtarışlar ara ondalıklar alırken goller 0,1 birimlik adımlarda kalır. Sızıntıyı sınayan deneme modelinde konumu 0,25 m adımla yuvarlamak AUC'yi 0,918'den 0,879'a indirdi; aradaki fark sızıntıydı. Bu değerler yukarıdaki son modele ait değildir.
 - **Denetim:** Model girdileri tek bir yerden alınır, izinsiz sütunlar hata verir. İki sızıntı için de kalıcı test vardır.
 
 ## Sınırlılıklar
@@ -141,6 +141,7 @@ Modellemeye başlamadan önce bir [proje öncesi öngörü raporu](<rapor/xG vs 
 - **Uzatma yanlılığı:** Kale çizgisinde kaydedilen kurtarışlarda npxGOT'un AUC'si 0,85, diğerlerinde 0,90–0,94. Farkın bir bölümü uzatma yönteminden gelebilir. S1 sonucu yalnızca çizgiye yakın kurtarışlarla da değişmedi.
 - **Yükseklik:** Kurtarışlarda kale çizgisindeki yükseklik bilinmiyor. Yükseklik hiç kullanılmadığında ilk 20 bitiricinin beşi değişti.
 - **Tek sezon:** Ana sonuçlar 2015/16 ile sınırlı. Küçük bir beceri farkı gözden kaçmış olabilir.
+- **Barcelona arşivi:** Verideki 2015/16 dışı La Liga sezonlarında yalnızca Barcelona maçları var. Bu maçlar eğitimden çıkarılınca Messi'nin 100 şut başına SGA'sı 2,9'dan 3,3'e çıktı; dört ligdeki oyuncuların SGA'ları neredeyse aynı kaldı (korelasyon 0,995).
 - **Genelleme:** Premier League eğitimden çıkarıldığında model golleri %8 fazla tahmin etti.
 
 ## Kurulum
